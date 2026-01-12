@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Timetable - Sandhya</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            letter-spacing: 0.5rem;
+        }
+
+        /* Fade effect for filtering */
+        .dimmed {
+            opacity: 0.1;
+            filter: grayscale(100%);
+            transition: all 0.3s ease;
+        }
+
+        .highlight {
+            transform: scale(1.02);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <img src="https://erp.vidyauniversity.edu.in/images/logo-sm.png" alt="Logo" class="h-10 w-auto">
+                    <div class="bg-pink-400 text-white px-3 py-1 rounded-lg">
+                        <span class="font-bold text-lg tracking-tight">Timetable - Ms. Sandhya Kumari</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="downloadPDF()" id="downloadBtn"
+                        class="flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition text-sm font-medium shadow-sm">
+                        <i class="fa-solid fa-file-pdf"></i> Download PDF
+                    </button>
+
+                    <button onclick="resetFilters()" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                        Reset View
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-search text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="Search (e.g. Python, BCA...)"
+                    class="pl-10 block w-full rounded-lg border-slate-300 bg-slate-50 border focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5 transition"
+                    oninput="applyFilters()">
+            </div>
+
+            <div>
+                <select id="dayFilter" onchange="applyFilters()"
+                    class="block w-full rounded-lg border-slate-300 bg-slate-50 border focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5 cursor-pointer">
+                    <option value="all">All Days</option>
+                    <option value="Mon">Monday</option>
+                    <option value="Tue">Tuesday</option>
+                    <option value="Wed">Wednesday</option>
+                    <option value="Thu">Thursday</option>
+                    <option value="Fri">Friday</option>
+                </select>
+            </div>
+
+            <div>
+                <select id="classFilter" onchange="applyFilters()"
+                    class="block w-full rounded-lg border-slate-300 bg-slate-50 border focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5 cursor-pointer">
+                    <option value="all">All Classes</option>
+                </select>
+            </div>
+
+            <div>
+                <select id="subjectFilter" onchange="applyFilters()"
+                    class="block w-full rounded-lg border-slate-300 bg-slate-50 border focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5 cursor-pointer">
+                    <option value="all">All Subjects</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+
+        <div id="printable-area" class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden p-1">
+
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-4">
+                    <img src="https://erp.vidyauniversity.edu.in/images/logo-sm.png" alt="Logo"
+                        class="h-12 w-auto mix-blend-multiply">
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800">Weekly Schedule</h1>
+                        <p class="text-sm text-slate-500">Faculty: Ms. Sandhya Kumari</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-slate-400 uppercase tracking-wide">Generated on</p>
+                    <p class="text-sm font-medium text-slate-700" id="header-date">--</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-center">
+                    <thead class="bg-slate-800 text-white uppercase text-xs font-semibold tracking-wider">
+                        <tr>
+                            <th class="px-4 py-4 w-24 sticky left-0 bg-slate-800 z-10 border-r border-slate-600">Day
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="timetableBody" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-100 text-center text-xs text-slate-400">
+                Official Timetable • Vidya University
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. Configuration & Data ---
+
+        const timeSlots = [
+            "09:15 - 10:10",
+            "10:10 - 11:05",
+            "11:05 - 12:00",
+            "12:00 - 12:55",
+            "BREAK",
+            "01:45 - 02:35",
+            "02:35 - 03:25"
+        ];
+
+        const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+        const rawSchedule = [
+            // Monday
+            { day: "Mon", slotIndex: 3, raw: "SK - HH(VAC)-BCA IID", subject: "HH(VAC)", group: "BCA IID" },
+            { day: "Mon", slotIndex: 5, raw: "SK- 604-BCA VI", subject: "604", group: "BCA VI" },
+            { day: "Mon", slotIndex: 6, raw: "SK - CN-MCAII", subject: "CN", group: "MCA II" },
+
+            // Tuesday
+            { day: "Tue", slotIndex: 0, raw: "SK- PYTHON LAB- MCAII", subject: "PYTHON LAB", group: "MCA II" },
+            { day: "Tue", slotIndex: 1, raw: "SK- PYTHON LAB- MCAII", subject: "PYTHON LAB", group: "MCA II" },
+            { day: "Tue", slotIndex: 3, raw: "SK-(CNS)-MCAII", subject: "CNS", group: "MCA II" },
+
+            // Wednesday
+            { day: "Wed", slotIndex: 3, raw: "SK - 604-BCAVI", subject: "604", group: "BCA VI" },
+            { day: "Wed", slotIndex: 6, raw: "SK - HH(VAC)-BCAII E", subject: "HH(VAC)", group: "BCA II E" },
+
+            // Thursday
+            { day: "Thu", slotIndex: 0, raw: "SK - 604-BCAVI", subject: "604", group: "BCA VI" },
+            { day: "Thu", slotIndex: 1, raw: "SK-(CNS)-MCAII", subject: "CNS", group: "MCA II" },
+            { day: "Thu", slotIndex: 2, raw: "SK- PYTHON LAB- MCAII", subject: "PYTHON LAB", group: "MCA II" },
+            { day: "Thu", slotIndex: 3, raw: "SK - HH(VAC)-BCA IIC", subject: "HH(VAC)", group: "BCA IIC" },
+
+            // Friday
+            { day: "Fri", slotIndex: 0, raw: "SK - HH(VAC)-BCA IID", subject: "HH(VAC)", group: "BCA IID" },
+            { day: "Fri", slotIndex: 1, raw: "SK-(CNS)-MCAII", subject: "CNS", group: "MCA II" },
+            { day: "Fri", slotIndex: 5, raw: "SK - 604-BCAVI", subject: "604", group: "BCA VI" }
+        ];
+
+        const colors = {
+            "PYTHON LAB": "bg-emerald-100 text-emerald-800 border-emerald-200",
+            "CN": "bg-blue-100 text-blue-800 border-blue-200",
+            "CNS": "bg-indigo-100 text-indigo-800 border-indigo-200",
+            "HH(VAC)": "bg-amber-100 text-amber-800 border-amber-200",
+            "604": "bg-rose-100 text-rose-800 border-rose-200",
+            "default": "bg-slate-100 text-slate-600 border-slate-200"
+        };
+
+        // --- 2. Initialization ---
+
+        function init() {
+            renderHeader();
+            populateFilters();
+            renderTable();
+            updateTime();
+        }
+
+        // --- 3. Rendering Logic ---
+
+        function renderHeader() {
+            const headRow = document.querySelector('thead tr');
+            timeSlots.forEach(time => {
+                const th = document.createElement('th');
+                th.className = "px-4 py-4 whitespace-nowrap border-r border-slate-700 last:border-0";
+
+                if (time === "BREAK") {
+                    th.textContent = "";
+                    th.classList.add("w-16");
+                } else {
+                    th.textContent = time;
+                }
+                headRow.appendChild(th);
+            });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('timetableBody');
+            tbody.innerHTML = '';
+
+            days.forEach((day, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.setAttribute('data-day', day);
+
+                const tdDay = document.createElement('td');
+                tdDay.className = "px-4 py-6 font-bold text-slate-700 border-r border-slate-200 bg-slate-50 sticky left-0 z-10 shadow-sm";
+                tdDay.textContent = day;
+                tr.appendChild(tdDay);
+
+                timeSlots.forEach((time, slotIndex) => {
+                    if (time === "BREAK") {
+                        if (index === 0) {
+                            const tdBreak = document.createElement('td');
+                            tdBreak.rowSpan = days.length;
+                            tdBreak.className = "bg-slate-200 text-slate-500 font-bold border-x border-slate-300 w-16 align-middle select-none";
+                            tdBreak.innerHTML = '<div class="h-full flex items-center justify-center"><span class="vertical-text text-xl">BREAK</span></div>';
+                            tr.appendChild(tdBreak);
+                        }
+                        return;
+                    }
+
+                    const td = document.createElement('td');
+                    td.className = "p-2 border-r border-slate-100 min-w-[140px] h-24 relative group";
+
+                    const classData = rawSchedule.find(s => s.day === day && s.slotIndex === slotIndex);
+
+                    if (classData) {
+                        const colorClass = colors[classData.subject] || colors['default'];
+
+                        const card = document.createElement('div');
+                        card.className = `w-full h-full rounded-lg p-2 border shadow-sm flex flex-col justify-center items-center gap-1 cursor-default transition-all duration-300 ${colorClass} class-card`;
+
+                        card.dataset.subject = classData.subject.toLowerCase();
+                        card.dataset.group = classData.group.toLowerCase();
+                        card.dataset.day = day;
+
+                        card.innerHTML = `
+                            <div class="font-bold text-xs uppercase tracking-wider opacity-70">SK</div>
+                            <div class="font-bold text-sm leading-tight">${classData.subject}</div>
+                            <div class="text-xs bg-white/50 px-2 py-0.5 rounded-full font-medium mt-1">${classData.group}</div>
+                        `;
+                        td.appendChild(card);
+                    } else {
+                        td.innerHTML = `<div class="w-full h-full rounded-lg border border-dashed border-slate-200 flex items-center justify-center text-slate-300 text-xs"></div>`;
+                    }
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function populateFilters() {
+            const subjects = [...new Set(rawSchedule.map(x => x.subject))].sort();
+            const groups = [...new Set(rawSchedule.map(x => x.group))].sort();
+
+            const subSelect = document.getElementById('subjectFilter');
+            subjects.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.toLowerCase();
+                opt.textContent = s;
+                subSelect.appendChild(opt);
+            });
+
+            const classSelect = document.getElementById('classFilter');
+            groups.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.toLowerCase();
+                opt.textContent = g;
+                classSelect.appendChild(opt);
+            });
+        }
+
+        // --- 4. Filtering Logic ---
+
+        function applyFilters() {
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const dayVal = document.getElementById('dayFilter').value;
+            const classVal = document.getElementById('classFilter').value.toLowerCase();
+            const subjectVal = document.getElementById('subjectFilter').value.toLowerCase();
+
+            const rows = document.querySelectorAll('#timetableBody tr');
+            const cards = document.querySelectorAll('.class-card');
+
+            rows.forEach(row => {
+                const rowDay = row.getAttribute('data-day');
+                if (dayVal === 'all' || rowDay === dayVal) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            cards.forEach(card => {
+                const subj = card.dataset.subject;
+                const grp = card.dataset.group;
+
+                const matchesSearch = subj.includes(searchVal) || grp.includes(searchVal);
+                const matchesSubject = subjectVal === 'all' || subj === subjectVal;
+                const matchesClass = classVal === 'all' || grp === classVal;
+
+                if (matchesSearch && matchesSubject && matchesClass) {
+                    card.classList.remove('dimmed');
+                    card.classList.add('highlight');
+                    card.style.opacity = '1';
+                } else {
+                    card.classList.add('dimmed');
+                    card.classList.remove('highlight');
+                    card.style.opacity = '0.2';
+                }
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('dayFilter').value = 'all';
+            document.getElementById('classFilter').value = 'all';
+            document.getElementById('subjectFilter').value = 'all';
+            applyFilters();
+        }
+
+        function updateTime() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('header-date').innerText = dateStr;
+        }
+
+        // --- 5. PDF Generation Logic ---
+
+        function downloadPDF() {
+            const element = document.getElementById('printable-area');
+            const btn = document.getElementById('downloadBtn');
+            const originalText = btn.innerHTML;
+
+            // Visual feedback
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+
+            const opt = {
+                margin: 0.3,
+                filename: 'Sandhya_Kumari_Timetable.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true }, // scale: 2 improves resolution
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } // Landscape for timetables
+            };
+
+            // Reset filters before printing to ensure full timetable is visible
+            const oldSearch = document.getElementById('searchInput').value;
+            resetFilters();
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Restore button state
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+
+                // Optional: Restore previous search if needed, currently we leave it reset for clarity
+            });
+        }
+
+        // Run
+        init();
+
+    </script>
+</body>
+
+</html>
